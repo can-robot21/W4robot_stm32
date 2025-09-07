@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(//d/project/stm32f103rct6-driver/**)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}

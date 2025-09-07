@@ -1,0 +1,9 @@
+../Core/Src/ps2_hal.c:24:6:PS2_HAL_Init	16	static
+../Core/Src/ps2_hal.c:69:6:PS2_Delay_us	24	static
+../Core/Src/ps2_hal.c:76:4:PS2_ReadData	16	static
+../Core/Src/ps2_hal.c:93:6:PS2_SendCommand	24	static
+../Core/Src/ps2_hal.c:110:4:PS2_RedLight	8	static
+../Core/Src/ps2_hal.c:127:6:PS2_TurnOnAnalogMode	8	static
+../Core/Src/ps2_hal.c:145:6:PS2_VibrationMode	8	static
+../Core/Src/ps2_hal.c:163:4:PS2_ButtonPressed	16	static
+../Core/Src/ps2_hal.c:190:6:PS2_Process_Data	24	static

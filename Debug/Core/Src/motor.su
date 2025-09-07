@@ -1,0 +1,10 @@
+../Core/Src/motor.c:34:6:Motor_Init	8	static
+../Core/Src/motor.c:51:6:Motor_Set_Speed	16	static
+../Core/Src/motor.c:76:6:Motor_Set_Direction	16	static
+../Core/Src/motor.c:137:6:Motor_Stop_All	16	static
+../Core/Src/motor.c:164:6:Motor_Forward	24	static
+../Core/Src/motor.c:173:6:Motor_Backward	24	static
+../Core/Src/motor.c:182:6:Motor_Turn_Left	16	static
+../Core/Src/motor.c:196:6:Motor_Turn_Right	16	static
+../Core/Src/motor.c:210:10:Motor_Get_Speed	16	static
+../Core/Src/motor.c:218:9:Motor_Get_Direction	16	static

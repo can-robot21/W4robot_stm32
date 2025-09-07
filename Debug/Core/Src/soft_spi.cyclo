@@ -1,0 +1,6 @@
+../Core/Src/soft_spi.c:7:6:Soft_SPI_Init	1
+../Core/Src/soft_spi.c:44:6:Soft_SPI_CS_Low	1
+../Core/Src/soft_spi.c:52:6:Soft_SPI_CS_High	1
+../Core/Src/soft_spi.c:61:9:Soft_SPI_Transmit_Receive	4
+../Core/Src/soft_spi.c:93:6:Soft_SPI_Transmit	1
+../Core/Src/soft_spi.c:101:9:Soft_SPI_Receive	1

@@ -1,0 +1,6 @@
+../Core/Src/ps2.c:11:16:PS2_Send_Command	24	static
+../Core/Src/ps2.c:28:6:PS2_Init	16	static
+../Core/Src/ps2.c:50:6:PS2_Read_Data	24	static
+../Core/Src/ps2.c:84:9:PS2_Is_Connected	4	static
+../Core/Src/ps2.c:89:6:PS2_Process_Commands	8	static
+../Core/Src/ps2.c:99:6:PS2_Motor_Control	16	static

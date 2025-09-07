@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>W4Robot STM32 Communication Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+        .connected { background-color: #d4edda; color: #155724; }
+        .disconnected { background-color: #f8d7da; color: #721c24; }
+        .command-section {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            margin: 5px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        button:disabled {
+            background-color: #6c757d;
+            cursor: not-allowed;
+        }
+        .log {
+            background-color: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            padding: 10px;
+            height: 300px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 12px;
+        }
+        .input-group {
+            margin: 10px 0;
+        }
+        input[type="text"] {
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            width: 200px;
+        }
+        .help-text {
+            background-color: #e7f3ff;
+            padding: 15px;
+            border-radius: 4px;
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🤖 W4Robot STM32 Communication Test</h1>
+        
+        <div class="help-text">
+            <h3>🔧 연결 방법</h3>
+            <p><strong>CH340 (USART1):</strong> PA9/PA10 - PC와 직접 통신</p>
+            <p><strong>블루투스 (USART2):</strong> PA2/PA3 - 별도 모듈용</p>
+            <p><strong>보레이트:</strong> 115200 bps (CH340), 9600 bps (블루투스)</p>
+        </div>
+
+        <div class="command-section">
+            <h3>📡 시리얼 포트 연결</h3>
+            <select id="portSelect">
+                <option value="">포트를 선택하세요...</option>
+            </select>
+            <button id="connectBtn" onclick="connectPort()">연결</button>
+            <button id="disconnectBtn" onclick="disconnectPort()" disabled>연결 해제</button>
+            <div id="connectionStatus" class="status disconnected">연결되지 않음</div>
+        </div>
+
+        <div class="command-section">
+            <h3>🎮 기본 명령</h3>
+            <button onclick="sendCommand('P')">PING</button>
+            <button onclick="sendCommand('S')">STATUS</button>
+            <button onclick="sendCommand('M')">MOTOR_TEST</button>
+            <button onclick="sendCommand('H')">HELP</button>
+        </div>
+
+        <div class="command-section">
+            <h3>✏️ 사용자 정의 명령</h3>
+            <div class="input-group">
+                <input type="text" id="customCommand" placeholder="명령어 입력 (예: P, S, M, H)">
+                <button onclick="sendCustomCommand()">전송</button>
+            </div>
+        </div>
+
+        <div class="command-section">
+            <h3>📊 통신 로그</h3>
+            <div id="log" class="log"></div>
+            <button onclick="clearLog()">로그 지우기</button>
+        </div>
+    </div>
+
+    <script>
+        let port = null;
+        let reader = null;
+        let keepReading = false;
+
+        // 페이지 로드 시 사용 가능한 포트 목록 가져오기
+        window.addEventListener('load', async () => {
+            await updatePortList();
+        });
+
+        // 포트 목록 업데이트
+        async function updatePortList() {
+            try {
+                const ports = await navigator.serial.getPorts();
+                const portSelect = document.getElementById('portSelect');
+                portSelect.innerHTML = '<option value="">포트를 선택하세요...</option>';
+                
+                ports.forEach(p => {
+                    const option = document.createElement('option');
+                    option.value = p;
+                    option.textContent = `Serial Port ${ports.indexOf(p) + 1}`;
+                    portSelect.appendChild(option);
+                });
+            } catch (error) {
+                logMessage('포트 목록 가져오기 실패: ' + error.message);
+            }
+        }
+
+        // 포트 연결
+        async function connectPort() {
+            try {
+                // 사용자가 포트를 선택하도록 요청
+                port = await navigator.serial.requestPort();
+                
+                // 포트 설정
+                await port.open({ baudRate: 115200 });
+                
+                // 연결 상태 업데이트
+                document.getElementById('connectionStatus').textContent = '연결됨';
+                document.getElementById('connectionStatus').className = 'status connected';
+                document.getElementById('connectBtn').disabled = true;
+                document.getElementById('disconnectBtn').disabled = false;
+                
+                logMessage('✅ 포트에 연결되었습니다.');
+                
+                // 수신 시작
+                keepReading = true;
+                readLoop();
+                
+            } catch (error) {
+                logMessage('❌ 연결 실패: ' + error.message);
+            }
+        }
+
+        // 포트 연결 해제
+        async function disconnectPort() {
+            if (port) {
+                keepReading = false;
+                await port.close();
+                port = null;
+                
+                document.getElementById('connectionStatus').textContent = '연결되지 않음';
+                document.getElementById('connectionStatus').className = 'status disconnected';
+                document.getElementById('connectBtn').disabled = false;
+                document.getElementById('disconnectBtn').disabled = true;
+                
+                logMessage('🔌 포트 연결이 해제되었습니다.');
+            }
+        }
+
+        // 데이터 수신 루프
+        async function readLoop() {
+            while (port && keepReading) {
+                try {
+                    const reader = port.readable.getReader();
+                    const { value, done } = await reader.read();
+                    
+                    if (done) {
+                        reader.releaseLock();
+                        break;
+                    }
+                    
+                    // 수신된 데이터를 문자열로 변환하여 로그에 표시
+                    const decoder = new TextDecoder();
+                    const text = decoder.decode(value);
+                    logMessage('📥 수신: ' + text);
+                    
+                    reader.releaseLock();
+                } catch (error) {
+                    logMessage('❌ 수신 오류: ' + error.message);
+                    break;
+                }
+            }
+        }
+
+        // 명령 전송
+        async function sendCommand(command) {
+            if (!port) {
+                logMessage('❌ 포트에 연결되지 않았습니다.');
+                return;
+            }
+            
+            try {
+                const encoder = new TextEncoder();
+                const data = encoder.encode(command);
+                
+                const writer = port.writable.getWriter();
+                await writer.write(data);
+                writer.releaseLock();
+                
+                logMessage('📤 전송: ' + command);
+            } catch (error) {
+                logMessage('❌ 전송 실패: ' + error.message);
+            }
+        }
+
+        // 사용자 정의 명령 전송
+        function sendCustomCommand() {
+            const command = document.getElementById('customCommand').value.trim();
+            if (command) {
+                sendCommand(command);
+                document.getElementById('customCommand').value = '';
+            }
+        }
+
+        // 로그 메시지 추가
+        function logMessage(message) {
+            const log = document.getElementById('log');
+            const timestamp = new Date().toLocaleTimeString();
+            log.innerHTML += `[${timestamp}] ${message}\n`;
+            log.scrollTop = log.scrollHeight;
+        }
+
+        // 로그 지우기
+        function clearLog() {
+            document.getElementById('log').innerHTML = '';
+        }
+
+        // Enter 키로 명령 전송
+        document.getElementById('customCommand').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                sendCustomCommand();
+            }
+        });
+    </script>
+</body>
+</html>

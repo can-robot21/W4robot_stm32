@@ -1,0 +1,5 @@
+../Core/Src/motor_hal.c:12:6:MiniBalance_Motor_HAL_Init	1
+../Core/Src/motor_hal.c:30:6:Motor_Set_Direction_A	2
+../Core/Src/motor_hal.c:41:6:Motor_Set_Direction_B	2
+../Core/Src/motor_hal.c:52:6:Motor_Set_Direction_C	2
+../Core/Src/motor_hal.c:63:6:Motor_Set_Direction_D	2
