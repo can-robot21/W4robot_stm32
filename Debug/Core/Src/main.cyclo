@@ -6,12 +6,4 @@
 ../Core/Src/main.c:504:5:_write	1
 ../Core/Src/main.c:514:13:Process_UART_Command	30
 ../Core/Src/main.c:660:6:HAL_UART_RxCpltCallback	11
-../Core/Src/main.c:698:6:MX_ADC1_Init	3
-../Core/Src/main.c:731:6:MX_I2C1_Init	2
-../Core/Src/main.c:753:6:MX_TIM2_Init	3
-../Core/Src/main.c:790:6:MX_TIM3_Init	7
-../Core/Src/main.c:839:6:MX_TIM4_Init	3
-../Core/Src/main.c:876:6:MX_TIM5_Init	3
-../Core/Src/main.c:915:6:MX_USART1_UART_Init	2
-../Core/Src/main.c:936:6:MX_USART3_UART_Init	2
-../Core/Src/main.c:960:6:Error_Handler	1
+../Core/Src/main.c:719:6:Error_Handler	1

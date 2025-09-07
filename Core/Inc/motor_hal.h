@@ -25,11 +25,11 @@ Converted to HAL Library for STM32CubeIDE compatibility
 #define INB2_Port GPIOB
 #define INB2_Pin  GPIO_PIN_5
 
-// Motor C: PA5 (PA4는 PS2_CLK로 사용)
+// Motor C: PA5, PA6 (PA4는 PS2_CLK로 사용)
 #define INC1_Port GPIOA
 #define INC1_Pin  GPIO_PIN_5
 #define INC2_Port GPIOA
-#define INC2_Pin  GPIO_PIN_5  // 단일 핀 사용
+#define INC2_Pin  GPIO_PIN_6
 
 // Motor D: PB2, PB3
 #define IND1_Port GPIOB

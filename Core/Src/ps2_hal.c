@@ -13,7 +13,7 @@ Based on original pstwo.c - converted to HAL library
 **************************************************************************/
 
 // Global PS2 variables (defined in main.c to avoid conflicts)
-PS2_Data_t PS2_Data;
+/* PS2_Data는 main.c에서 정의됨 - 중복 정의 제거 */
 extern int PS2_KEY;
 extern int PS2_LX, PS2_LY, PS2_RX, PS2_RY;
 
