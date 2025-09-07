@@ -221,21 +221,25 @@ void SystemClock_Config(void)
 #define MOTOR_FORWARD  1
 #define MOTOR_BACKWARD 0
 
-// Motor direction control - Direct GPIO register access
+// Motor direction control - Direct GPIO register access (올바른 핀 매핑)
 #define Motor_Set_Direction_A(dir) do { \
-    if(dir) GPIOA->BSRR = GPIO_PIN_0; else GPIOA->BSRR = GPIO_PIN_0 << 16; \
+    if(dir) { GPIOA->BSRR = GPIO_PIN_0; GPIOA->BSRR = GPIO_PIN_1 << 16; } \
+    else { GPIOA->BSRR = GPIO_PIN_0 << 16; GPIOA->BSRR = GPIO_PIN_1; } \
 } while(0)
 
 #define Motor_Set_Direction_B(dir) do { \
-    if(dir) GPIOB->BSRR = GPIO_PIN_0; else GPIOB->BSRR = GPIO_PIN_0 << 16; \
+    if(dir) { GPIOB->BSRR = GPIO_PIN_4; GPIOB->BSRR = GPIO_PIN_5 << 16; } \
+    else { GPIOB->BSRR = GPIO_PIN_4 << 16; GPIOB->BSRR = GPIO_PIN_5; } \
 } while(0)
 
 #define Motor_Set_Direction_C(dir) do { \
-    if(dir) GPIOB->BSRR = GPIO_PIN_4; else GPIOB->BSRR = GPIO_PIN_4 << 16; \
+    if(dir) { GPIOA->BSRR = GPIO_PIN_5; } \
+    else { GPIOA->BSRR = GPIO_PIN_5 << 16; } \
 } while(0)
 
 #define Motor_Set_Direction_D(dir) do { \
-    if(dir) GPIOC->BSRR = GPIO_PIN_4; else GPIOC->BSRR = GPIO_PIN_4 << 16; \
+    if(dir) { GPIOB->BSRR = GPIO_PIN_2; GPIOB->BSRR = GPIO_PIN_3 << 16; } \
+    else { GPIOB->BSRR = GPIO_PIN_2 << 16; GPIOB->BSRR = GPIO_PIN_3; } \
 } while(0)
 
 // Motor PWM control macros are defined in motor_hal.h
@@ -260,11 +264,11 @@ void Peripheral_Init(void)
     // Disable JTAG to free up pins for GPIO
     __HAL_AFIO_REMAP_SWJ_NOJTAG();
     
-    // Initialize motor direction pins to safe state
-    HAL_GPIO_WritePin(GPIOA, GPIO_PIN_0|GPIO_PIN_1, GPIO_PIN_RESET);      // INA1, INA2
-    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_0|GPIO_PIN_1|GPIO_PIN_4|GPIO_PIN_5, GPIO_PIN_RESET); // INB1, INB2, INC1, INC2
-    HAL_GPIO_WritePin(GPIOC, GPIO_PIN_4|GPIO_PIN_5|GPIO_PIN_12, GPIO_PIN_RESET); // IND1, IND2, INC2
-    HAL_GPIO_WritePin(GPIOD, GPIO_PIN_2, GPIO_PIN_RESET);                   // INB2
+    // Initialize motor direction pins to safe state (올바른 핀 매핑)
+    HAL_GPIO_WritePin(GPIOA, GPIO_PIN_0|GPIO_PIN_1, GPIO_PIN_RESET);      // Motor A: INA1, INA2
+    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_4|GPIO_PIN_5, GPIO_PIN_RESET);      // Motor B: INB1, INB2
+    HAL_GPIO_WritePin(GPIOA, GPIO_PIN_5, GPIO_PIN_RESET);                 // Motor C: INC1 (단일 핀)
+    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_2|GPIO_PIN_3, GPIO_PIN_RESET);      // Motor D: IND1, IND2
     
     // Set initial PWM to 0 (motors stopped) - Direct register access
     TIM3->CCR1 = 0;
@@ -281,6 +285,7 @@ void Peripheral_Init(void)
     
     // Start UART receive interrupt
     HAL_UART_Receive_IT(&huart1, uart_rx_buffer, 1);
+    HAL_UART_Receive_IT(&huart3, uart_rx_buffer, 1);  // 블루투스 UART3 수신 인터럽트
     
     printf("\r\n=== Moebius Robot HAL Initialized ===\r\n");
     printf("- 3x Encoders: TIM2, TIM4, TIM5\r\n");
@@ -667,6 +672,20 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
         // Continue receiving
         HAL_UART_Receive_IT(&huart1, uart_rx_buffer, 1);
     }
+    else if (huart->Instance == USART3) {
+        // 블루투스 UART3 처리 (UART1과 동일한 명령 처리)
+        if (uart_rx_buffer[0] == '\r' || uart_rx_buffer[0] == '\n') {
+            if (command_index > 0) {
+                command_buffer[command_index] = '\0';
+                command_ready = 1;
+            }
+        } else if (command_index < sizeof(command_buffer) - 1) {
+            command_buffer[command_index++] = uart_rx_buffer[0];
+        }
+        
+        // Continue receiving
+        HAL_UART_Receive_IT(&huart3, uart_rx_buffer, 1);
+    }
 }
 
 
@@ -707,7 +726,7 @@ void MX_ADC1_Init(void)
   * @retval None
   */
 // I2C handle definition
-I2C_HandleTypeDef hi2c1;
+/* hi2c1은 i2c.c에서 정의됨 - 중복 정의 제거 */
 
 void MX_I2C1_Init(void)
 {
@@ -930,118 +949,7 @@ void MX_USART3_UART_Init(void)
   }
 }
 
-/**
-  * @brief GPIO Initialization Function
-  * @param None
-  * @retval None
-  */
-void MX_GPIO_Init(void)
-{
-  GPIO_InitTypeDef GPIO_InitStruct = {0};
-
-  /* GPIO Ports Clock Enable */
-  __HAL_RCC_GPIOC_CLK_ENABLE();
-  __HAL_RCC_GPIOD_CLK_ENABLE();
-  __HAL_RCC_GPIOA_CLK_ENABLE();
-  __HAL_RCC_GPIOB_CLK_ENABLE();
-
-  /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(GPIOC, GPIO_PIN_13, GPIO_PIN_RESET);
-
-  /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(GPIOA, GPIO_PIN_0|GPIO_PIN_1, GPIO_PIN_RESET);
-
-  /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_0|GPIO_PIN_1|GPIO_PIN_4|GPIO_PIN_5, GPIO_PIN_RESET);
-
-  /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(GPIOC, GPIO_PIN_4|GPIO_PIN_5|GPIO_PIN_12, GPIO_PIN_RESET);
-
-  /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(GPIOD, GPIO_PIN_2, GPIO_PIN_RESET);
-
-  /*Configure PS2 GPIO pin Output Level */
-  HAL_GPIO_WritePin(GPIOA, GPIO_PIN_4, GPIO_PIN_SET);        // PS2_CLK initial HIGH
-  HAL_GPIO_WritePin(GPIOC, GPIO_PIN_1|GPIO_PIN_3, GPIO_PIN_SET); // PS2_DO, PS2_CS initial HIGH
-
-  /*Configure GPIO pin : PC13 */
-  GPIO_InitStruct.Pin = GPIO_PIN_13;
-  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
-  GPIO_InitStruct.Pull = GPIO_NOPULL;
-  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
-  HAL_GPIO_Init(GPIOC, &GPIO_InitStruct);
-
-  /*Configure GPIO pin : PA12 */
-  GPIO_InitStruct.Pin = GPIO_PIN_12;
-  GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
-  GPIO_InitStruct.Pull = GPIO_PULLUP;
-  HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
-
-  /*Configure GPIO pins : PA0 PA1 */
-  GPIO_InitStruct.Pin = GPIO_PIN_0|GPIO_PIN_1;
-  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
-  GPIO_InitStruct.Pull = GPIO_NOPULL;
-  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_HIGH;
-  HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
-
-  /*Configure PS2 CLK pin : PA4 */
-  GPIO_InitStruct.Pin = GPIO_PIN_4;
-  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
-  GPIO_InitStruct.Pull = GPIO_NOPULL;
-  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_HIGH;
-  HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
-
-  /*Configure PS2 DO pin : PC1 */
-  GPIO_InitStruct.Pin = GPIO_PIN_1;
-  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
-  GPIO_InitStruct.Pull = GPIO_NOPULL;
-  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_HIGH;
-  HAL_GPIO_Init(GPIOC, &GPIO_InitStruct);
-
-  /*Configure PS2 DI pin : PC2 */
-  GPIO_InitStruct.Pin = GPIO_PIN_2;
-  GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
-  GPIO_InitStruct.Pull = GPIO_PULLUP;
-  HAL_GPIO_Init(GPIOC, &GPIO_InitStruct);
-
-  /*Configure PS2 CS pin : PC3 */
-  GPIO_InitStruct.Pin = GPIO_PIN_3;
-  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
-  GPIO_InitStruct.Pull = GPIO_NOPULL;
-  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_HIGH;
-  HAL_GPIO_Init(GPIOC, &GPIO_InitStruct);
-
-  /*Configure GPIO pins : PB0 PB1 PB4 PB5 */
-  GPIO_InitStruct.Pin = GPIO_PIN_0|GPIO_PIN_1|GPIO_PIN_4|GPIO_PIN_5;
-  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
-  GPIO_InitStruct.Pull = GPIO_NOPULL;
-  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_HIGH;
-  HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
-
-  /*Configure GPIO pins : PC4 PC5 PC12 */
-  GPIO_InitStruct.Pin = GPIO_PIN_4|GPIO_PIN_5|GPIO_PIN_12;
-  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
-  GPIO_InitStruct.Pull = GPIO_NOPULL;
-  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_HIGH;
-  HAL_GPIO_Init(GPIOC, &GPIO_InitStruct);
-
-  /*Configure GPIO pin : PD2 */
-  GPIO_InitStruct.Pin = GPIO_PIN_2;
-  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
-  GPIO_InitStruct.Pull = GPIO_NOPULL;
-  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_HIGH;
-  HAL_GPIO_Init(GPIOD, &GPIO_InitStruct);
-
-  /*Configure GPIO pin : PC15 */
-  GPIO_InitStruct.Pin = GPIO_PIN_15;
-  GPIO_InitStruct.Mode = GPIO_MODE_IT_RISING;
-  GPIO_InitStruct.Pull = GPIO_PULLUP;
-  HAL_GPIO_Init(GPIOC, &GPIO_InitStruct);
-
-  /* EXTI interrupt init*/
-  HAL_NVIC_SetPriority(EXTI15_10_IRQn, 0, 0);
-  HAL_NVIC_EnableIRQ(EXTI15_10_IRQn);
-}
+/* MX_GPIO_Init 함수는 gpio.c에서 정의됨 - 중복 정의 제거 */
 
 /* USER CODE END 4 */
 
