@@ -12,14 +12,14 @@ PS2 Controller HAL Driver for STM32CubeIDE
 Based on original pstwo.h - converted to HAL library
 **************************************************************************/
 
-// PS2 SPI pins (software SPI implementation)
-#define PS2_DI_Port   GPIOC
-#define PS2_DI_Pin    GPIO_PIN_2
-#define PS2_DO_Port   GPIOC  
-#define PS2_DO_Pin    GPIO_PIN_1
-#define PS2_CS_Port   GPIOC
-#define PS2_CS_Pin    GPIO_PIN_3
-#define PS2_CLK_Port  GPIOA
+// PS2 SPI pins (software SPI implementation) - 충돌 해결된 새로운 매핑
+#define PS2_DI_Port   GPIOC      // PS2 Data Input (컨트롤러 -> MCU)
+#define PS2_DI_Pin    GPIO_PIN_1
+#define PS2_DO_Port   GPIOA      // PS2 Data Output (MCU -> 컨트롤러, 기존 SPI1_SCK 대체)
+#define PS2_DO_Pin    GPIO_PIN_5
+#define PS2_CS_Port   GPIOC      // PS2 Chip Select
+#define PS2_CS_Pin    GPIO_PIN_2
+#define PS2_CLK_Port  GPIOA      // PS2 Clock (SPI1과 충돌 해결)
 #define PS2_CLK_Pin   GPIO_PIN_4
 
 // HAL GPIO macros for PS2 control

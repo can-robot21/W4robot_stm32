@@ -102,9 +102,28 @@ void HAL_TIM_MspInit(TIM_HandleTypeDef* htim)
   }
   else if(htim->Instance == TIM3)
   {
-    /* Encoder TIM3 GPIO Configuration - PA6 and PA7 */
+    /* PWM TIM3 GPIO Configuration - PA6, PA7, PB0, PB1 for PWM channels 1-4 */
     __HAL_RCC_GPIOA_CLK_ENABLE();
+    __HAL_RCC_GPIOB_CLK_ENABLE();
     __HAL_RCC_TIM3_CLK_ENABLE();
+
+    /**TIM3 GPIO Configuration
+    PA6     ------> TIM3_CH1 (Motor A PWM)
+    PA7     ------> TIM3_CH2 (Motor B PWM)  
+    PB0     ------> TIM3_CH3 (Motor C PWM)
+    PB1     ------> TIM3_CH4 (Motor D PWM)
+    */
+    GPIO_InitStruct.Pin = GPIO_PIN_6|GPIO_PIN_7;
+    GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;
+    GPIO_InitStruct.Pull = GPIO_NOPULL;
+    GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_HIGH;
+    HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
+
+    GPIO_InitStruct.Pin = GPIO_PIN_0|GPIO_PIN_1;
+    GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;
+    GPIO_InitStruct.Pull = GPIO_NOPULL;
+    GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_HIGH;
+    HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
   }
   else if(htim->Instance == TIM4)
   {
@@ -118,26 +137,7 @@ void HAL_TIM_MspInit(TIM_HandleTypeDef* htim)
     __HAL_RCC_GPIOA_CLK_ENABLE();
     __HAL_RCC_TIM5_CLK_ENABLE();
   }
-  else if(htim->Instance == TIM8)
-  {
-    /* PWM TIM8 GPIO Configuration - PC6/PC7/PC8/PC9 for PWM channels 1-4 */
-    __HAL_RCC_TIM8_CLK_ENABLE();
-    __HAL_RCC_GPIOC_CLK_ENABLE();
-
-    /**TIM8 GPIO Configuration
-    PC6     ------> TIM8_CH1 (Motor A PWM)
-    PC7     ------> TIM8_CH2 (Motor B PWM)  
-    PC8     ------> TIM8_CH3 (Motor C PWM)
-    PC9     ------> TIM8_CH4 (Motor D PWM)
-    */
-    GPIO_InitStruct.Pin = GPIO_PIN_6|GPIO_PIN_7|GPIO_PIN_8|GPIO_PIN_9;
-    GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;
-    GPIO_InitStruct.Pull = GPIO_NOPULL;
-    GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_HIGH;
-    HAL_GPIO_Init(GPIOC, &GPIO_InitStruct);
-
-    // __HAL_AFIO_REMAP_TIM8_PARTIAL(); // Commented out - macro not available in this HAL version
-  }
+  // TIM8 removed - using TIM3 for PWM control
 }
 
 /**
@@ -148,18 +148,19 @@ void HAL_TIM_MspInit(TIM_HandleTypeDef* htim)
 */
 void HAL_TIM_MspDeInit(TIM_HandleTypeDef* htim)
 {
-  if(htim->Instance == TIM8)
+  if(htim->Instance == TIM3)
   {
     /* Peripheral clock disable */
-    __HAL_RCC_TIM8_CLK_DISABLE();
+    __HAL_RCC_TIM3_CLK_DISABLE();
 
-    /**TIM8 GPIO Configuration
-    PC6     ------> TIM8_CH1
-    PC7     ------> TIM8_CH2
-    PC8     ------> TIM8_CH3
-    PC9     ------> TIM8_CH4
+    /**TIM3 GPIO Configuration
+    PA6     ------> TIM3_CH1
+    PA7     ------> TIM3_CH2
+    PB0     ------> TIM3_CH3
+    PB1     ------> TIM3_CH4
     */
-    HAL_GPIO_DeInit(GPIOC, GPIO_PIN_6|GPIO_PIN_7|GPIO_PIN_8|GPIO_PIN_9);
+    HAL_GPIO_DeInit(GPIOA, GPIO_PIN_6|GPIO_PIN_7);
+    HAL_GPIO_DeInit(GPIOB, GPIO_PIN_0|GPIO_PIN_1);
   }
 }
 

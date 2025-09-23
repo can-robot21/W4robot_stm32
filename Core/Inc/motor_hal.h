@@ -12,26 +12,26 @@ Converted to HAL Library for STM32CubeIDE compatibility
 // Basic type definitions for compatibility (defined in main.c)
 // typedef unsigned char u8;
 
-// Motor direction pins (HAL compatible) - 실제 하드웨어에 맞게 수정
-// Motor A: PA0, PA1
+// Motor direction pins (HAL compatible) - 충돌 해결된 새로운 매핑
+// Motor A: PWM=PA6, 방향=PA0+PA1
 #define INA1_Port GPIOA
 #define INA1_Pin  GPIO_PIN_0
-#define INA2_Port GPIOA  
+#define INA2_Port GPIOA
 #define INA2_Pin  GPIO_PIN_1
 
-// Motor B: PB4, PB5
+// Motor B: PWM=PA7, 방향=PB4+PB5
 #define INB1_Port GPIOB
 #define INB1_Pin  GPIO_PIN_4
 #define INB2_Port GPIOB
 #define INB2_Pin  GPIO_PIN_5
 
-// Motor C: PA5, PA6 (PA4는 PS2_CLK로 사용)
+// Motor C: PWM=PB0, 방향=PA2+PA3 (블루투스 비활성화로 사용 가능)
 #define INC1_Port GPIOA
-#define INC1_Pin  GPIO_PIN_5
+#define INC1_Pin  GPIO_PIN_2
 #define INC2_Port GPIOA
-#define INC2_Pin  GPIO_PIN_6
+#define INC2_Pin  GPIO_PIN_3
 
-// Motor D: PB2, PB3
+// Motor D: PWM=PB1, 방향=PB2+PB3
 #define IND1_Port GPIOB
 #define IND1_Pin  GPIO_PIN_2
 #define IND2_Port GPIOB
@@ -65,11 +65,11 @@ Converted to HAL Library for STM32CubeIDE compatibility
 #define STBY_SET()   HAL_GPIO_WritePin(STBY_Port, STBY_Pin, GPIO_PIN_SET)
 #define STBY_RESET() HAL_GPIO_WritePin(STBY_Port, STBY_Pin, GPIO_PIN_RESET)
 
-// HAL PWM macros (using TIM3) - Direct register access for performance
-#define Set_MotorPWMA(x) (TIM3->CCR1 = (x))
-#define Set_MotorPWMB(x) (TIM3->CCR2 = (x))
-#define Set_MotorPWMC(x) (TIM3->CCR3 = (x))
-#define Set_MotorPWMD(x) (TIM3->CCR4 = (x))
+// HAL PWM function declarations (using TIM3) - Direct register access for performance
+void Set_MotorPWMA(uint16_t pwm);
+void Set_MotorPWMB(uint16_t pwm);
+void Set_MotorPWMC(uint16_t pwm);
+void Set_MotorPWMD(uint16_t pwm);
 
 // Motor control functions
 void MiniBalance_Motor_HAL_Init(void);

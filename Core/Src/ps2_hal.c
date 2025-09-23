@@ -68,9 +68,11 @@ void PS2_HAL_Init(void)
 
 void PS2_Delay_us(u16 us)
 {
-    // Simple delay using loop (not precise but sufficient for PS2)
-    volatile u32 count = us * 72; // Assuming 72MHz system clock
-    while(count--);
+    // Optimized delay using __NOP() for better precision
+    volatile u32 count = us * 18; // 72MHz / 4 = 18 cycles per microsecond
+    while(count--) {
+        __NOP();
+    }
 }
 
 u8 PS2_ReadData(void)
@@ -211,8 +213,10 @@ void PS2_Process_Data(void)
     CS_HIGH();
     PS2_Delay_us(10);
     
-    // Enhanced connection detection
-    if(PS2_Data.data[1] == 0x73 || PS2_Data.data[1] == 0x41) {
+    // Enhanced connection detection - 더 관대한 응답값 검증
+    if(PS2_Data.data[1] == 0x73 || PS2_Data.data[1] == 0x41 || 
+       PS2_Data.data[1] == 0x79 || PS2_Data.data[1] == 0x12 ||
+       (PS2_Data.data[1] >= 0x40 && PS2_Data.data[1] <= 0x7F)) {
         PS2_Data.connected = 1;
         connection_retry = 0;
         
